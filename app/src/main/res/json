@@ -1,0 +1,29 @@
+{
+  "nombreAlbum": "Colección de Prueba",
+  "cartas": [
+    {
+      "id": "ferrari-f512m",
+      "fecha": 1716834000000,
+      "anio": 1994,
+      "marca": "Ferrari",
+      "modelo": "F512 M",
+      "potenciaCv": 440,
+      "rutaFoto": "",
+      "parMotor": 500,
+      "rareza": 5,
+      "estrellas": 5.0
+    },
+    {
+      "id": "nissan-skyline",
+      "fecha": 1716834000000,
+      "anio": 2002,
+      "marca": "Nissan",
+      "modelo": "Skyline GT-R (R34)",
+      "potenciaCv": 280,
+      "rutaFoto": "",
+      "parMotor": 392,
+      "rareza": 5,
+      "estrellas": 4.8
+    }
+  ]
+}
