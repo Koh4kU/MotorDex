@@ -98,7 +98,7 @@ fun CartaComponent(carta: Card, modifier: Modifier = Modifier) {
                     .padding(12.dp)
             ) {
                 Text(
-                    text = "• MOTOR: ${carta.parMotor} (Año ${carta.anio})",
+                    text = "• MOTOR: ${carta.tipoMotor}",
                     color = Color(0xFFE0E0E0),
                     fontSize = 11.sp
                 )
@@ -109,6 +109,11 @@ fun CartaComponent(carta: Card, modifier: Modifier = Modifier) {
                 )
                 Text(
                     text = "• PAR MOTOR: ${carta.parMotor} NM",
+                    color = Color(0xFFE0E0E0),
+                    fontSize = 11.sp
+                )
+                Text(
+                    text = "• Año: ${carta.anio}",
                     color = Color(0xFFE0E0E0),
                     fontSize = 11.sp
                 )

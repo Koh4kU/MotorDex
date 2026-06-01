@@ -15,13 +15,23 @@ import java.util.Date
         private var _rutaFoto: String,
         private var _parMotor: Int,
         private var _rareza: Int,
-        private var _estrellas: Float
+        private var _estrellas: Float,
+        private var _tipoMotor: String,
+        private var _descripcion: String
     ) {
 
         // --- FECHA ---
         var fecha: Long
             get() = _fecha
             set(value) { _fecha = value }
+
+        var tipoMotor: String
+            get() = _tipoMotor
+            set(value) { _tipoMotor = value }
+
+        var descripcion: String
+            get() = _descripcion
+            set(value) { _descripcion = value }
 
         // --- ANIO ---
         var anio: Int

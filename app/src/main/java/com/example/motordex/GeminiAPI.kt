@@ -2,6 +2,7 @@ package com.example.motordex
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.Log
 import com.google.ai.client.generativeai.GenerativeModel
 import com.google.ai.client.generativeai.type.RequestOptions
 import com.google.ai.client.generativeai.type.content
@@ -13,12 +14,10 @@ import kotlinx.serialization.Serializable
 
 object GeminiScanner {
 
-    private const val API_KEY = "TU_GEMINI_API_KEY_AQUÍ"
-
-    private val model = GenerativeModel(
+    /*private val model = GenerativeModel(
         modelName = "gemini-flash-latest",
-        apiKey = "AIzaSyDzf-6XQkRKcxM5it7b3eLbaFZFuohhtKw"
-    )
+        apiKey = ""
+    )*/
 
     @Serializable
     data class GeminiCocheResponse(
@@ -28,12 +27,19 @@ object GeminiScanner {
         val potenciaCv: Int,
         val parMotor: Int,
         val rareza: Int,
-        val estrellas: Float
+        val estrellas: Float,
+        val tipoMotor: String,
+        val descripcion: String
     )
 
     // Esto le permite a 'withContext' ejecutarse de forma segura en el hilo IO.
-    suspend fun escanearCocheConFoto(rutaFoto: String): String? = withContext(Dispatchers.IO) {
+    suspend fun escanearCocheConFoto(rutaFoto: String, api: String): String? = withContext(Dispatchers.IO) {
         try {
+            val model = GenerativeModel(
+                modelName = "gemini-flash-latest",
+                apiKey = api
+            )
+
             val archivo = File(rutaFoto)
             if (!archivo.exists()) return@withContext null
 
@@ -51,8 +57,10 @@ object GeminiScanner {
       "modelo": "Nombre del modelo o versión específica (Ej: "Skyline R34")",
       "potenciaCv": Número entero con los caballos de fuerza de fábrica (Ej: 280),
       "parMotor": Número entero con el par motor en Nm (Newton-metro) de fábrica para ese motor (Ej: 392),
-      "rareza": Número entero del 1 al 5 según lo difícil que sea ver el coche en la calle (1 = muy común, 5 = hiperescaso/leyenda),
-      "estrellas": Número decimal (Float) del 1.0 al 5.0 que evalúe el valor y espectacularidad del coche (Ej: 4.8)
+      "rareza": Número entero del 1 al 5 según lo difícil que sea ver el coche en la calle (1 = común, 5 = leyenda),
+      "estrellas": Número decimal (Float) del 1.0 al 5.0 que evalúe el valor y espectacularidad del coche (Ej: 4.8),
+      "tipoMotor": El tipo del motor que lleva el modelo del coche de forma predeterminada (el nombre y litros) (ej: RB26DETT 2.6),
+      "descripcion": Una descripción detallada del modelo de coche a nivel histórico y técnico, de no más de 5 lineas
     }
 
     Reglas antidelirio:
@@ -71,7 +79,7 @@ object GeminiScanner {
             return@withContext respuesta.text?.trim()
         } catch (e: Exception) {
             e.printStackTrace()
-            return@withContext null
+            throw e
         }
     }
 }

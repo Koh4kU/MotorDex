@@ -60,7 +60,12 @@ class MainActivity : ComponentActivity() {
             _rutaFoto = "",
             _parMotor = 500,
             _rareza = 5,
-            _estrellas = 5.0f // El formato en código lleva f, pero en el JSON se grabará como 5.0
+            _estrellas = 5.0f, // El formato en código lleva f, pero en el JSON se grabará como 5.0,
+            _tipoMotor = "Duratec 2.9",
+            _descripcion = """El Ferrari F512 M fue la última evolución de la saga Testarossa, presentada por Ferrari en 1994 y producida hasta 1996. Incorporaba un motor bóxer de 12 cilindros y 4,9 litros que desarrollaba 440 CV, asociado a una caja manual de 5 velocidades.
+Alcanzaba unos 315 km/h y aceleraba de 0 a 100 km/h en alrededor de 4,7 segundos.
+Su diseño recibió mejoras aerodinámicas, de iluminación y de suspensión respecto al 512 TR.
+Con solo unas 500 unidades fabricadas, es uno de los Ferrari de motor delantero-central más exclusivos de los años 90."""
         )
 
         val coche2 = Card(
@@ -73,7 +78,9 @@ class MainActivity : ComponentActivity() {
             _rutaFoto = "",
             _parMotor = 392,
             _rareza = 5,
-            _estrellas = 4.8f
+            _estrellas = 4.8f,
+            _tipoMotor = "Duratec 2.9",
+            _descripcion = "Muy bonito el coche"
         )
 
         // 2. Metemos los coches en la lista del álbum
@@ -86,8 +93,8 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) {
             android.util.Log.e("MotorDexError", "Error al escribir el JSON: ${e.message}")
         }
-        */
 
+        */
         val miAlbum = LocalStorage.load(this)
 
 
@@ -95,10 +102,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             MotorDexTheme {
                 // 2. Control de estado de la navegación principal
-                var pantallaActual by remember { mutableStateOf("home") }
-
+                var pantallaActual by remember { mutableStateOf("apiKey") }
+                var cocheSeleccionado by remember { mutableStateOf<Card?>(null) }
                 // 3. Estructura 'when' bien cerrada
                 when (pantallaActual) {
+                    "apiKey" -> {
+                        ApiKeyScreen(onVolverClick = {pantallaActual = "home"})
+                    }
                     "home" -> {
                         HomeScreen(
                             onCamaraClick = {
@@ -111,41 +121,62 @@ class MainActivity : ComponentActivity() {
                     }
                     "camera" -> {
                         CameraScreen(
-                            onFotoCapturada = { ruta -> lifecycleScope.launch {
-                                val jsonRespuestaIA = GeminiScanner.escanearCocheConFoto(ruta)
-
-                                if (!jsonRespuestaIA.isNullOrBlank()) {
+                            onFotoCapturada = { ruta ->
+                                val apiKeyGuardada: String = ApiKeyManager.obtenerApiKey(applicationContext) ?: ""
+                                lifecycleScope.launch {
                                     try {
-                                        // 🌟 Parseamos el JSON estricto que viene de Gemini
-                                        val datosIA = Json.decodeFromString<GeminiScanner.GeminiCocheResponse>(jsonRespuestaIA)
+                                        val jsonRespuestaIA = GeminiScanner.escanearCocheConFoto(ruta, apiKeyGuardada)
 
-                                        // 📸 Creamos el objeto Card con tu estructura exacta
-                                        val nuevoCoche = Card(
-                                            id = "coche-${System.currentTimeMillis()}", // Genera un ID único (ej: coche-1716834000000)
-                                            _fecha = System.currentTimeMillis(),         // Sello de tiempo real de la captura
-                                            _anio = datosIA.anio,
-                                            _marca = datosIA.marca,
-                                            _modelo = datosIA.modelo,
-                                            _potenciaCv = datosIA.potenciaCv,
-                                            _rutaFoto = ruta,                            // La ruta local de la carpeta 'files'
-                                            _parMotor = datosIA.parMotor,
-                                            _rareza = datosIA.rareza,
-                                            _estrellas = datosIA.estrellas
-                                        )
+                                        if (!jsonRespuestaIA.isNullOrBlank()) {
+                                            try {
+                                                val datosIA = Json.decodeFromString<GeminiScanner.GeminiCocheResponse>(jsonRespuestaIA)
 
-                                        // Insertamos la carta en el álbum (se ordenará sola por estrellas gracias a tu Comparator)
-                                        miAlbum.add(nuevoCoche)
+                                                val nuevoCoche = Card(
+                                                    id = "coche-${System.currentTimeMillis()}",
+                                                    _fecha = System.currentTimeMillis(),
+                                                    _anio = datosIA.anio,
+                                                    _marca = datosIA.marca,
+                                                    _modelo = datosIA.modelo,
+                                                    _potenciaCv = datosIA.potenciaCv,
+                                                    _rutaFoto = ruta,
+                                                    _parMotor = datosIA.parMotor,
+                                                    _rareza = datosIA.rareza,
+                                                    _estrellas = datosIA.estrellas,
+                                                    _tipoMotor = datosIA.tipoMotor,
+                                                    _descripcion = datosIA.descripcion
+                                                )
 
-                                        // Guardamos el JSON de tu álbum en el almacenamiento
-                                        LocalStorage.save(context = this@MainActivity, album = miAlbum)
+                                                miAlbum.add(nuevoCoche)
+                                                LocalStorage.save(context = this@MainActivity, album = miAlbum)
+
+                                                // 🚀 SOLO si todo este proceso ha sido un éxito, saltamos al álbum
+                                                pantallaActual = "album"
+
+                                            } catch (e: Exception) {
+                                                Log.e("MotorDex", "Error al procesar el JSON: $jsonRespuestaIA", e)
+                                                android.widget.Toast.makeText(this@MainActivity, "Error al interpretar los datos del coche", android.widget.Toast.LENGTH_SHORT).show()
+                                                pantallaActual = "home" // Volvemos a home si el JSON estaba corrupto
+                                            }
+                                        } else {
+                                            android.widget.Toast.makeText(this@MainActivity, "La IA devolvió una respuesta vacía", android.widget.Toast.LENGTH_SHORT).show()
+                                            pantallaActual = "home"
+                                        }
 
                                     } catch (e: Exception) {
-                                        Log.e("MotorDex", "Error al procesar el JSON de Gemini. Respuesta cruda: $jsonRespuestaIA", e)
-                                    }
-                                }
+                                        e.printStackTrace()
 
-                                // Redirigimos al álbum para ver el nuevo cromo con todos sus datos técnicos
-                                pantallaActual = "album"
+                                        // Analizamos si es el error de saturación de servidores de tu Logcat
+                                        val msg = e.message ?: ""
+                                        val textoAlerta = if (msg.contains("503") || msg.contains("demand") || msg.contains("UNAVAILABLE")) {
+                                            "Servidores de Gemini saturados. Reintenta en unos segundos."
+                                        } else {
+                                            "Error de conexión o API Key inválida"
+                                        }
+
+                                        android.widget.Toast.makeText(this@MainActivity, textoAlerta, android.widget.Toast.LENGTH_LONG).show()
+                                        pantallaActual = "home" // Nos vamos a Home para que el usuario pueda reintentar con calma
+                                    }
+
                             }},
                             onVolverClick = {
                                 pantallaActual = "home"
@@ -157,8 +188,23 @@ class MainActivity : ComponentActivity() {
                             album = miAlbum,
                             onVolverClick = {
                                 pantallaActual = "home"
+                            },
+                            onCocheClick = { coche ->
+                                cocheSeleccionado = coche
+                                pantallaActual = "detail"
                             }
                         )
+                    }
+                    "detail" -> {
+                        // Aseguramos que haya un coche seleccionado antes de pintar la pantalla
+                        cocheSeleccionado?.let { coche ->
+                            CocheDetailScreen(
+                                coche = coche,
+                                onVolverClick = {
+                                    pantallaActual = "album" // Al volver, regresamos a la lista
+                                }
+                            )
+                        }
                     }
                 }
             }

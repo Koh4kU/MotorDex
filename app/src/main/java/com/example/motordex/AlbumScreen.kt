@@ -1,5 +1,6 @@
 package com.example.motordex
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -15,7 +16,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun AlbumScreen(
     album: Album,
-    onVolverClick: () -> Unit
+    onVolverClick: () -> Unit,
+    onCocheClick: (Card) -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -52,9 +54,20 @@ fun AlbumScreen(
                 contentPadding = PaddingValues(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
+
             ) {
                 items(album.list) { carta ->
-                    CartaComponent(carta = carta)
+                    // 🌟 SOLUCIÓN: Envolvemos la carta en un Box interactivo
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                // 🚀 Mandamos la carta concreta hacia atrás (MainActivity)
+                                onCocheClick(carta)
+                            }
+                    ) {
+                        CartaComponent(carta = carta)
+                    }
                 }
             }
         }
